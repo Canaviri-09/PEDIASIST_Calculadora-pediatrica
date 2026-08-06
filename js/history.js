@@ -30,7 +30,11 @@
   function getHistory() {
     try {
       const raw = localStorage.getItem(KEY_HISTORY);
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return [];
+      // Descarta registros de versiones anteriores incompatibles (esquema
+      // viejo) para que un dato corrupto no rompa el render de toda la lista.
+      return list.filter((h) => h && h.tipo && h.inputs && h.result);
     } catch (e) {
       console.warn('PediaSist: no se pudo leer el historial.', e);
       return [];
@@ -289,7 +293,13 @@
         farmaco: () => buildDrugDetails(h.inputs, h.result),
         dosis: () => buildDosisDetails(h.inputs, h.result),
       };
-      const detailsHtml = (detailsBuilders[h.tipo] || (() => ''))();
+      let detailsHtml;
+      try {
+        detailsHtml = (detailsBuilders[h.tipo] || (() => ''))();
+      } catch (e) {
+        console.warn('PediaSist: registro de historial con formato antiguo, se omite el detalle.', h.id, e);
+        detailsHtml = '<p class="empty-state">Este registro es de una versión anterior y no se puede mostrar el detalle. Puedes eliminarlo.</p>';
+      }
       const tallaText = h.talla ? ` · Talla: ${h.talla} cm` : '';
 
       return `
