@@ -272,6 +272,38 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 3B. VACIAR TODOS LOS FÁRMACOS (con confirmación)                     */
+  /* ------------------------------------------------------------------ */
+  function confirmClearAllDrugs() {
+    const total = window.PediaDrugs.getAll().length;
+    if (total === 0) { showToast('La base de medicamentos ya está vacía.', 'neutral'); return; }
+
+    el('confirmModalTitle').textContent = 'Vaciar fármacos';
+    el('confirmModalText').textContent =
+      `¿Eliminar los ${total} medicamentos guardados en la base local? Esta acción no se puede deshacer.`;
+    openModal('confirmModal');
+
+    const acceptBtn = el('confirmModalAccept');
+    const onAccept = async () => {
+      await window.PediaDrugs.setAllAndPersist([]);
+      crudPage = 1;
+      closeModal('confirmModal');
+      showToast('Base de medicamentos vaciada.', 'success');
+      cleanup();
+    };
+    const onCancel = () => cleanup();
+    function cleanup() {
+      acceptBtn.removeEventListener('click', onAccept);
+      el('confirmModalCancel').removeEventListener('click', onCancel);
+    }
+    acceptBtn.addEventListener('click', onAccept);
+    el('confirmModalCancel').addEventListener('click', onCancel);
+  }
+
+  const btnClearDrugs = el('btnClearDrugs');
+  if (btnClearDrugs) btnClearDrugs.addEventListener('click', confirmClearAllDrugs);
+
+  /* ------------------------------------------------------------------ */
   /* 4. IMPORTACIÓN DE EXCEL (SheetJS) — hoja "CON  SIN STOCK SUS"       */
   /* ------------------------------------------------------------------ */
   function normalizeSheetName(name) {
