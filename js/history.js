@@ -646,6 +646,27 @@
     formMant.addEventListener('pill:change', debounceSaveHydration);
   }
 
+  // El peso y la talla son compartidos y viven FUERA de #formCarga/#formMant,
+  // así que un cambio ahí no burbujea a los listeners de arriba. Se escuchan
+  // aparte para no perder el autoguardado cuando el interno solo ajusta el
+  // peso (con el formulario ya abierto y sus valores por defecto).
+  const pesoKgHid = el('pesoKg');
+  const tallaCmHid = el('tallaCm');
+  if (pesoKgHid) {
+    pesoKgHid.addEventListener('input', () => { debounceSaveCarga(); debounceSaveHydration(); });
+  }
+  if (tallaCmHid) {
+    tallaCmHid.addEventListener('input', debounceSaveHydration);
+  }
+
+  // Al abrir un formulario con el peso ya cargado de antes, hydration.js ya
+  // recalculó y actualizó window.__pediaLast*; se intenta guardar también
+  // en ese momento (no solo en el próximo campo que se toque).
+  const btnToggleCargaHist = el('btnToggleCarga');
+  if (btnToggleCargaHist) btnToggleCargaHist.addEventListener('click', debounceSaveCarga);
+  const btnToggleMantHist = el('btnToggleMant');
+  if (btnToggleMantHist) btnToggleMantHist.addEventListener('click', debounceSaveHydration);
+
   // Vaciar historial
   const btnClear = el('btnClearHistory');
   if (btnClear) btnClear.addEventListener('click', confirmarVaciarHistorial);
