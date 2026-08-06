@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#2469A0">
+  <title>PediaSist · Calculadora Pediátrica</title>
+  <meta name="description"
+    content="Calculadora offline de hidratación parenteral y dosificación de fármacos para internos de pediatría">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+  <!-- ============ BARRA SUPERIOR ============ -->
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__logo" aria-hidden="true">Pedia<strong>Sist</strong></span>
+    </div>
+    <div class="topbar__status">
+      <span id="connStatus" class="status-chip status-chip--offline" role="status" aria-live="polite">
+        <span class="status-chip__dot" aria-hidden="true"></span>
+        <span class="status-chip__label">Sin conexión · Modo local</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ============ CONTENEDOR PRINCIPAL DE PESTAÑAS ============ -->
+  <main class="app-main" id="appMain">
+
+    <!-- ---------- PESTAÑA 1: HIDRATACIÓN PARENTERAL ---------- -->
+    <section class="tab-panel tab-panel--active" id="panel-hidratacion" role="tabpanel"
+      aria-labelledby="tab-hidratacion" tabindex="0">
+      <div class="panel-scroll">
+
+        <!-- Datos del paciente — compartidos por Carga y Mantenimiento -->
+        <div class="card-form">
+          <div class="field-group field-group--split">
+            <div>
+              <label class="field-label" for="pesoKg">Peso del paciente (kg)</label>
+              <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal"
+                id="pesoKg" name="pesoKg" placeholder="0.0" required>
+            </div>
+            <div>
+              <label class="field-label" for="tallaCm">Talla (cm) <span class="field-optional">opcional</span></label>
+              <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal"
+                id="tallaCm" name="tallaCm" placeholder="0.0">
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 1. SOLUCIÓN DE CARGA (bolo) — naranja ==================== -->
+        <div class="result-card result-card--carga" id="resultCarga">
+          <p class="result-card__tag">⚡ Solución de carga (bolo de rescate)</p>
+          <p class="result-card__value" id="cargaValue" data-placeholder>Sin calcular</p>
+          <p class="result-card__sub" id="cargaSub">Ábrela solo si el paciente requiere una carga rápida</p>
+        </div>
+        <button type="button" class="btn btn--ghost btn--block" id="btnToggleCarga" aria-expanded="false"
+          aria-controls="formCarga">
+          + Calcular solución de carga
+        </button>
+        <div class="card-form" id="formCarga" hidden>
+          <div class="field-group">
+            <span class="field-label">Volumen del bolo</span>
+            <div class="pill-group" id="cargaVolGroup" role="radiogroup" aria-label="Volumen del bolo">
+              <button type="button" class="pill" data-value="10">10 mL/kg</button>
+              <button type="button" class="pill" data-value="15">15 mL/kg</button>
+              <button type="button" class="pill" data-value="20" aria-pressed="true">20 mL/kg</button>
+              <button type="button" class="pill" data-value="30">30 mL/kg</button>
+            </div>
+            <p class="field-note">El mL/kg y la solución son criterio médico explícito — no se deducen de otro cálculo.</p>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cargaSolucionSelect">Solución</label>
+            <select class="field-input" id="cargaSolucionSelect">
+              <option value="sf09">Fisiológica 0.9%</option>
+              <option value="rl">Ringer Lactato</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- ==================== 2. SOLUCIÓN DE MANTENIMIENTO — azul ==================== -->
+        <div class="result-card result-card--mantenimiento" id="resultMantenimiento">
+          <p class="result-card__tag" id="mantTag">💧 Solución de mantenimiento</p>
+          <p class="result-card__sub" id="mantEmpty">Sin calcular — abre el formulario para indicarla</p>
+          <div class="result-card__subgrid" id="mantSubgrid" hidden>
+            <div class="result-card__subbox">
+              <span class="result-card__subbox-value" id="mantVelocidad">—</span>
+              <span class="result-card__subbox-label">mL / hora</span>
+            </div>
+            <div class="result-card__subbox">
+              <span class="result-card__subbox-value" id="mantTotal">—</span>
+              <span class="result-card__subbox-label" id="mantTotalLabel">mL en 12 h</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn--ghost btn--block" id="btnToggleMant" aria-expanded="false"
+          aria-controls="formMant">
+          + Calcular solución de mantenimiento
+        </button>
+
+        <div class="card-form" id="formMant" hidden>
+
+          <div class="field-group">
+            <span class="field-label">Horas del turno</span>
+            <div class="pill-group" id="turnoHorasGroup" role="radiogroup" aria-label="Horas del turno">
+              <button type="button" class="pill" data-value="12" aria-pressed="true">12 horas</button>
+              <button type="button" class="pill" data-value="24">24 horas</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Fórmula del mantenimiento basal</span>
+            <div class="pill-group" id="formulaGroup" role="radiogroup" aria-label="Fórmula de rehidratación">
+              <button type="button" class="pill" data-value="holliday" aria-pressed="true">Holliday-Segar</button>
+              <button type="button" class="pill" data-value="sc">Superficie Corporal</button>
+            </div>
+          </div>
+
+          <div class="field-group" id="scRangoGroupWrap" hidden>
+            <span class="field-label">mL/m²/día (Superficie Corporal)</span>
+            <div class="pill-group" id="scRangoGroup" role="radiogroup" aria-label="Rango de superficie corporal">
+              <button type="button" class="pill" data-value="1200">1200</button>
+              <button type="button" class="pill" data-value="1500" aria-pressed="true">1500 (default)</button>
+              <button type="button" class="pill" data-value="2000">2000</button>
+            </div>
+            <p class="field-note">Mosteller: √(peso × talla / 3600) — requiere la talla de arriba.</p>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="criterioClinico">Criterio clínico (% de mantenimiento a pasar)</label>
+            <select class="field-input" id="criterioClinico" name="criterioClinico">
+              <option value="npo" data-pct="100">Ayuno Absoluto (NPO) — 100%</option>
+              <option value="vo" data-pct="65">Inicio Vía Oral — 65%</option>
+              <option value="alta" data-pct="40">Transición a Alta — 40%</option>
+              <option value="siadh" data-pct="70.5">SIADH / Infecciones — 70.5%</option>
+              <option value="custom" data-pct="">Otro (definir manualmente)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="criterioPorcentaje">
+              Porcentaje aplicado <span class="field-optional">editable</span>
+            </label>
+            <div class="percent-input-row">
+              <input class="field-input field-input--numeric" type="number" step="0.5" min="0" max="200"
+                inputmode="decimal" id="criterioPorcentaje" value="100">
+              <span class="percent-suffix">%</span>
+            </div>
+          </div>
+
+          <p class="modal__section-title modal__section-title--spaced">Sodio (Na⁺)</p>
+          <div class="field-group">
+            <div class="pill-group" id="naModoGroup" role="radiogroup" aria-label="Modo de dosis de sodio">
+              <button type="button" class="pill" data-value="directo">Valor directo</button>
+              <button type="button" class="pill" data-value="rango" aria-pressed="true">% del rango (criterio médico)</button>
+            </div>
+          </div>
+          <div class="field-group" id="naDirectoWrap" hidden>
+            <label class="field-label" for="naKgDia">Na⁺ mEq/kg/día</label>
+            <input class="field-input field-input--numeric" type="number" step="0.1" min="0" inputmode="decimal"
+              id="naKgDia" value="2.7">
+          </div>
+          <div class="field-group field-group--split3" id="naRangoWrap">
+            <div>
+              <label class="field-label" for="naMin">Na⁺ mín</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0" id="naMin" value="2">
+            </div>
+            <div>
+              <label class="field-label" for="naMax">Na⁺ máx</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0" id="naMax" value="3">
+            </div>
+            <div>
+              <label class="field-label" for="naPct">% del rango</label>
+              <input class="field-input field-input--numeric" type="number" step="1" min="0" max="100" id="naPct" value="70">
+            </div>
+          </div>
+
+          <p class="modal__section-title modal__section-title--spaced">Potasio (K⁺)</p>
+          <div class="field-group">
+            <div class="pill-group" id="kModoGroup" role="radiogroup" aria-label="Modo de dosis de potasio">
+              <button type="button" class="pill" data-value="directo">Valor directo</button>
+              <button type="button" class="pill" data-value="rango" aria-pressed="true">% del rango (criterio médico)</button>
+            </div>
+          </div>
+          <div class="field-group" id="kDirectoWrap" hidden>
+            <label class="field-label" for="kKgDia">K⁺ mEq/kg/día</label>
+            <input class="field-input field-input--numeric" type="number" step="0.1" min="0" inputmode="decimal"
+              id="kKgDia" value="1.55">
+          </div>
+          <div class="field-group field-group--split3" id="kRangoWrap">
+            <div>
+              <label class="field-label" for="kMin">K⁺ mín</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0" id="kMin" value="1">
+            </div>
+            <div>
+              <label class="field-label" for="kMax">K⁺ máx</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0" id="kMax" value="2">
+            </div>
+            <div>
+              <label class="field-label" for="kPct">% del rango</label>
+              <input class="field-input field-input--numeric" type="number" step="1" min="0" max="100" id="kPct" value="55">
+            </div>
+          </div>
+
+          <p class="modal__section-title modal__section-title--spaced">Concentración de las soluciones (según ampolla del hospital)</p>
+          <div class="field-group field-group--split">
+            <div>
+              <label class="field-label" for="naclConcMant">NaCl mEq/mL</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0.1" id="naclConcMant" value="3.4">
+              <p class="field-note">NaCl 20% ≈ 3.4 mEq/mL</p>
+            </div>
+            <div>
+              <label class="field-label" for="kclConcMant">KCl mEq/mL</label>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0.1" id="kclConcMant" value="2.68">
+              <p class="field-note">KCl 20% ≈ 2.68 mEq/mL · KCl 14.9% ≈ 2.0 mEq/mL</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desglose paso a paso -->
+        <details class="breakdown" id="breakdownHidratacion">
+          <summary>Ver desglose paso a paso (mantenimiento)</summary>
+          <div class="breakdown__body">
+            <p class="breakdown__empty">Calcula el mantenimiento para ver la fórmula aplicada.</p>
+          </div>
+        </details>
+
+        <!-- Composición de la solución de mantenimiento -->
+        <div class="stat-grid" id="statGridHidratacion" hidden>
+          <div class="stat-card"><span class="stat-card__label">Basal 24h</span><span class="stat-card__value" id="statBasal24">—</span></div>
+          <div class="stat-card"><span class="stat-card__label">Ajustado 24h</span><span class="stat-card__value" id="statAjustado24">—</span></div>
+          <div class="stat-card stat-card--wide" id="statDextrosaCard"><span class="stat-card__label">Dextrosa 5% (vehículo)</span><span class="stat-card__value" id="statDextrosaVol">—</span></div>
+          <div class="stat-card"><span class="stat-card__label">Na⁺ requerido</span><span class="stat-card__value" id="statNa">—</span></div>
+          <div class="stat-card"><span class="stat-card__label">NaCl a pasar</span><span class="stat-card__value" id="statNaClVol">—</span></div>
+          <div class="stat-card"><span class="stat-card__label">K⁺ requerido</span><span class="stat-card__value" id="statK">—</span></div>
+          <div class="stat-card"><span class="stat-card__label">KCl a pasar</span><span class="stat-card__value" id="statKClVol">—</span></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- PESTAÑA 2: CÁLCULO DE FÁRMACOS ---------- -->
+    <section class="tab-panel" id="panel-farmacos" role="tabpanel" aria-labelledby="tab-farmacos" tabindex="0" hidden>
+      <div class="panel-scroll">
+
+        <div class="search-bar">
+          <input class="field-input" type="search" id="drugSearch" placeholder="Buscar fármaco por nombre o código…"
+            inputmode="search">
+        </div>
+
+        <nav class="az-bar" id="azBar" aria-label="Filtro alfabético"></nav>
+
+        <div class="hero-result hero-result--empty" id="heroFarmaco">
+          <p class="hero-result__eyebrow">Resultado</p>
+          <p class="hero-result__value" data-placeholder>Selecciona un fármaco</p>
+          <p class="hero-result__sub">El resultado se mostrará aquí</p>
+        </div>
+
+        <details class="breakdown" id="breakdownFarmaco">
+          <summary>Ver instrucción de enfermería y desglose</summary>
+          <div class="breakdown__body">
+            <p class="breakdown__empty">Aquí aparecerá la dilución, vía y fórmula usada.</p>
+          </div>
+        </details>
+
+        <div class="card-form" id="drugControls" hidden>
+          <div class="selected-drug-header">
+            <div>
+              <p class="selected-drug-header__name" id="selectedDrugName">—</p>
+              <p class="selected-drug-header__meta" id="selectedDrugMeta">—</p>
+            </div>
+            <span class="badge" id="selectedDrugStockBadge">—</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="pesoKgFarmaco">Peso del paciente (kg)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal"
+              id="pesoKgFarmaco" placeholder="0.0" required>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="dosisMgKg">
+              Dosis <span class="field-optional" id="dosisRangoHint">mg/kg</span>
+            </label>
+            <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal" id="dosisMgKg">
+            <span class="dose-range-badge" id="doseRangeBadge"></span>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Frecuencia de administración</span>
+            <div class="pill-group" id="frecuenciaGroup" role="radiogroup" aria-label="Frecuencia de administración">
+              <button type="button" class="pill" data-value="6">c/6h</button>
+              <button type="button" class="pill" data-value="8">c/8h</button>
+              <button type="button" class="pill" data-value="12">c/12h</button>
+              <button type="button" class="pill" data-value="24">c/24h</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="frecuenciaManual">Frecuencia manual (horas) <span
+                class="field-optional">opcional</span></label>
+            <input class="field-input field-input--numeric" type="number" step="any" min="1" inputmode="decimal"
+              id="frecuenciaManual" placeholder="Ej. 18">
+          </div>
+        </div>
+
+        <div class="drug-list" id="drugList" aria-live="polite">
+          <p class="empty-state">Escribe para buscar un fármaco.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- PESTAÑA 3: CÁLCULO DE DOSIS MEDICAMENTOSA (peso corporal) ---------- -->
+    <section class="tab-panel" id="panel-dosis" role="tabpanel" aria-labelledby="tab-dosis" tabindex="0" hidden>
+      <div class="panel-scroll">
+
+        <div class="search-bar">
+          <input class="field-input" type="search" id="dosisSearch" placeholder="Buscar fármaco por nombre o código…"
+            inputmode="search">
+        </div>
+
+        <div class="drug-list" id="dosisDrugList" aria-live="polite">
+          <p class="empty-state">Escribe para buscar un fármaco de la base de datos.</p>
+        </div>
+
+        <div class="card-form" id="dosisControls" hidden>
+          <div class="selected-drug-header">
+            <div>
+              <p class="selected-drug-header__name" id="dosisDrugName">—</p>
+              <p class="selected-drug-header__meta" id="dosisDrugMeta">—</p>
+            </div>
+            <span class="badge" id="dosisDrugStockBadge">—</span>
+          </div>
+
+          <div class="field-group field-group--split">
+            <div>
+              <label class="field-label" for="pesoKgDosis">Peso del paciente (kg)</label>
+              <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal"
+                id="pesoKgDosis" placeholder="0.0" required>
+            </div>
+            <div>
+              <label class="field-label" for="dosisMgKgDia">
+                Dosis <span class="field-optional" id="dosisMgKgHint">mg/kg/día</span>
+              </label>
+              <input class="field-input field-input--numeric" type="number" step="any" inputmode="decimal"
+                id="dosisMgKgDia">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Cada cuántas horas</span>
+            <div class="pill-group" id="dosisFrecuenciaGroup" role="radiogroup" aria-label="Frecuencia de administración">
+              <button type="button" class="pill" data-value="6">c/6h</button>
+              <button type="button" class="pill" data-value="8">c/8h</button>
+              <button type="button" class="pill" data-value="12">c/12h</button>
+              <button type="button" class="pill" data-value="24">c/24h</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="dosisFrecuenciaManual">
+              Frecuencia manual (horas) <span class="field-optional">opcional</span>
+            </label>
+            <input class="field-input field-input--numeric" type="number" step="any" min="1" inputmode="decimal"
+              id="dosisFrecuenciaManual" placeholder="Ej. 18">
+          </div>
+        </div>
+
+        <!-- Resultados -->
+        <div class="hero-pair" id="dosisResults" hidden>
+          <div class="hero-result" id="heroDosisPorToma">
+            <p class="hero-result__eyebrow">Dosis por toma</p>
+            <p class="hero-result__value" id="dosisPorTomaValue">—</p>
+            <p class="hero-result__sub" id="dosisFrecuenciaSub">—</p>
+          </div>
+          <div class="hero-secondary-box">
+            <span class="hero-secondary-box__value" id="dosisTotalValue">—</span>
+            <span class="hero-secondary-box__label">Dosis total diaria</span>
+          </div>
+        </div>
+        <p class="dosis-volumen-note" id="dosisVolumenNote" hidden></p>
+
+        <details class="breakdown" id="breakdownDosis">
+          <summary>Ver desglose matemático</summary>
+          <div class="breakdown__body">
+            <p class="breakdown__empty">Selecciona un fármaco y completa los datos para ver la fórmula aplicada.</p>
+          </div>
+        </details>
+
+      </div>
+    </section>
+
+    <!-- ---------- PESTAÑA 4: HISTORIAL ---------- -->
+    <section class="tab-panel" id="panel-historial" role="tabpanel" aria-labelledby="tab-historial" tabindex="0" hidden>
+      <div class="panel-scroll no-print">
+
+        <div class="panel-header-row">
+          <h2 class="panel-title">Últimos cálculos <span class="badge badge--neutral" id="historyCount">0/50</span></h2>
+          <button type="button" class="btn btn--danger-ghost btn--sm" id="btnClearHistory">Vaciar historial</button>
+        </div>
+
+        <div class="history-list" id="historyList">
+          <p class="empty-state">Todavía no hay cálculos guardados en este turno.</p>
+        </div>
+
+        <div class="import-export-row">
+          <button type="button" class="btn btn--secondary btn--block" id="btnExportTxt">Descargar TXT</button>
+          <button type="button" class="btn btn--secondary btn--block" id="btnExportPdf">Imprimir / Guardar PDF</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- PESTAÑA 4: CRUD / AJUSTES ---------- -->
+    <section class="tab-panel" id="panel-ajustes" role="tabpanel" aria-labelledby="tab-ajustes" tabindex="0" hidden>
+      <div class="panel-scroll">
+
+        <div class="panel-header-row">
+          <h2 class="panel-title">Base de medicamentos <span class="badge badge--neutral" id="crudCount">0</span></h2>
+          <button type="button" class="btn btn--primary btn--sm" id="btnAddDrug">+ Añadir</button>
+        </div>
+
+        <div class="import-export-row">
+          <label class="btn btn--secondary btn--block" for="importExcel">
+            Importar Excel del hospital
+            <input type="file" id="importExcel" accept=".xlsx,.xls" hidden>
+          </label>
+          <button type="button" class="btn btn--secondary btn--block" id="btnExportExcel">
+            Descargar Excel actualizado
+          </button>
+        </div>
+        <p class="field-optional crud-import-hint">Se procesa únicamente la hoja <strong>“CON&nbsp;&nbsp;SIN STOCK
+            SUS”</strong>. Las hojas “VENTA” y “ANESTÉSICOS” se ignoran automáticamente.</p>
+
+        <div class="search-bar">
+          <input class="field-input" type="search" id="crudSearch" placeholder="Buscar por nombre o código…"
+            inputmode="search">
+        </div>
+
+        <div class="crud-table-wrap" id="crudTableWrap">
+          <p class="empty-state">Cargando base de medicamentos…</p>
+        </div>
+
+        <div class="pagination" id="crudPagination" hidden>
+          <button type="button" class="btn btn--secondary btn--sm" id="crudPrevPage"
+            aria-label="Página anterior">‹</button>
+          <span class="pagination__label" id="crudPageLabel">1 / 1</span>
+          <button type="button" class="btn btn--secondary btn--sm" id="crudNextPage"
+            aria-label="Página siguiente">›</button>
+        </div>
+
+        <h2 class="panel-title panel-title--spaced">Constantes terapéuticas</h2>
+        <div class="constants-grid" id="constantsGrid">
+          <div class="constant-item">
+            <label class="field-label" for="constNa">mEq Na⁺ por ml NaCl 20%</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="constNa" value="3.42">
+          </div>
+          <div class="constant-item">
+            <label class="field-label" for="constK">mEq K⁺ por ml KCl 20%</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="constK" value="2.68">
+          </div>
+          <div class="constant-item">
+            <label class="field-label" for="constNaBasal">mEq Na⁺ por 100ml basal</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="constNaBasal" value="3.0">
+          </div>
+          <div class="constant-item">
+            <label class="field-label" for="constKBasal">mEq K⁺ por 100ml basal</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="constKBasal" value="2.0">
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ NAVEGACIÓN INFERIOR POR PESTAÑAS ============ -->
+  <nav class="tabbar" role="tablist" aria-label="Navegación principal">
+    <button class="tabbar__btn tabbar__btn--active" id="tab-hidratacion" role="tab" aria-selected="true"
+      aria-controls="panel-hidratacion" data-target="panel-hidratacion">
+      <span class="tabbar__icon" aria-hidden="true">💧</span>
+      <span class="tabbar__label">Hidratación</span>
+    </button>
+    <button class="tabbar__btn" id="tab-farmacos" role="tab" aria-selected="false" aria-controls="panel-farmacos"
+      data-target="panel-farmacos">
+      <span class="tabbar__icon" aria-hidden="true">💊</span>
+      <span class="tabbar__label">Fármacos</span>
+    </button>
+    <button class="tabbar__btn" id="tab-dosis" role="tab" aria-selected="false" aria-controls="panel-dosis"
+      data-target="panel-dosis">
+      <span class="tabbar__icon" aria-hidden="true">🧮</span>
+      <span class="tabbar__label">Dosis</span>
+    </button>
+    <button class="tabbar__btn" id="tab-historial" role="tab" aria-selected="false" aria-controls="panel-historial"
+      data-target="panel-historial">
+      <span class="tabbar__icon" aria-hidden="true">📜</span>
+      <span class="tabbar__label">Historial</span>
+    </button>
+    <button class="tabbar__btn" id="tab-ajustes" role="tab" aria-selected="false" aria-controls="panel-ajustes"
+      data-target="panel-ajustes">
+      <span class="tabbar__icon" aria-hidden="true">⚙️</span>
+      <span class="tabbar__label">Ajustes</span>
+    </button>
+  </nav>
+
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+
+  <!-- ============ MODAL: CREAR / EDITAR MEDICAMENTO ============ -->
+  <div class="modal-overlay" id="drugFormModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="drugFormModalTitle">
+      <div class="modal__header">
+        <h3 class="modal__title" id="drugFormModalTitle">Añadir medicamento</h3>
+        <button type="button" class="modal__close" id="drugFormModalClose" aria-label="Cerrar">✕</button>
+      </div>
+      <form class="modal__body" id="drugForm">
+
+        <p class="modal__section-title">Datos de inventario (hospital)</p>
+        <div class="field-group field-group--split">
+          <div>
+            <label class="field-label" for="fCodigo">Código</label>
+            <input class="field-input" type="text" id="fCodigo" required placeholder="Ej. J0122">
+          </div>
+          <div>
+            <label class="field-label" for="fSaldo">Saldo / Stock</label>
+            <input class="field-input" type="text" id="fSaldo" required placeholder="CON STOCK">
+          </div>
+        </div>
+        <div class="pill-group pill-group--compact" id="fSaldoQuick">
+          <button type="button" class="pill pill--sm" data-set-saldo="CON STOCK">CON STOCK</button>
+          <button type="button" class="pill pill--sm" data-set-saldo="SIN STOCK">SIN STOCK</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fNombre">Nombre del medicamento</label>
+          <input class="field-input" type="text" id="fNombre" required placeholder="Ej. Cefotaxima">
+        </div>
+
+        <div class="field-group field-group--split">
+          <div>
+            <label class="field-label" for="fPresentacion">Forma farm. / presentación</label>
+            <input class="field-input" type="text" id="fPresentacion" list="presentacionOptions" required
+              placeholder="Inyectable">
+            <datalist id="presentacionOptions">
+              <option value="Inyectable"></option>
+              <option value="Jarabe"></option>
+              <option value="Comprimido"></option>
+              <option value="Suspensión"></option>
+              <option value="Gotas"></option>
+              <option value="Tableta"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="field-label" for="fConcentracionTexto">Concentración (texto hospital)</label>
+            <input class="field-input" type="text" id="fConcentracionTexto" required placeholder="Ej. 500 mg/5 ml">
+          </div>
+        </div>
+
+        <p class="modal__section-title modal__section-title--spaced">Dosificación clínica</p>
+
+        <div class="field-group">
+          <span class="field-label">Modo de la dosis por defecto</span>
+          <div class="pill-group" id="fModoGroup" role="radiogroup" aria-label="Modo de dosis">
+            <button type="button" class="pill" data-value="dia" aria-pressed="true">mg/kg/día</button>
+            <button type="button" class="pill" data-value="toma">mg/kg/dosis</button>
+          </div>
+        </div>
+
+        <div class="field-group field-group--split3">
+          <div>
+            <label class="field-label" for="fDosisMin">Dosis mín.</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fDosisMin" required>
+          </div>
+          <div>
+            <label class="field-label" for="fDosisMax">Dosis máx.</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fDosisMax" required>
+          </div>
+          <div>
+            <label class="field-label" for="fDosisDefault">Dosis default</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fDosisDefault" required>
+          </div>
+        </div>
+
+        <div class="field-group field-group--split">
+          <div>
+            <label class="field-label" for="fConcentracionMg">Concentración (mg por unidad)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fConcentracionMg" required
+              placeholder="Ej. 1000">
+          </div>
+          <div>
+            <label class="field-label" for="fVolumenPresentacion">Volumen de presentación (ml)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fVolumenPresentacion" required
+              placeholder="Ej. 10">
+          </div>
+        </div>
+
+        <div class="field-group field-group--split3">
+          <div>
+            <label class="field-label" for="fFrecuenciaDefault">Frecuencia default (h)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fFrecuenciaDefault" required
+              placeholder="Ej. 6">
+          </div>
+          <div>
+            <label class="field-label" for="fVolumenDilucion">Dilución sugerida (ml)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fVolumenDilucion"
+              placeholder="0">
+          </div>
+          <div>
+            <label class="field-label" for="fTiempoPase">Tiempo de pase (min)</label>
+            <input class="field-input field-input--numeric" type="number" step="any" id="fTiempoPase" placeholder="0">
+          </div>
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--secondary btn--block" id="drugFormCancel">Cancelar</button>
+          <button type="submit" class="btn btn--primary btn--block">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: CONFIRMACIÓN GENÉRICA (eliminar / vaciar) ============ -->
+  <div class="modal-overlay" id="confirmModal" hidden>
+    <div class="modal modal--sm" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal__header">
+        <h3 class="modal__title" id="confirmModalTitle">Confirmar</h3>
+      </div>
+      <div class="modal__body">
+        <p id="confirmModalText">¿Confirmas esta acción?</p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--secondary btn--block" id="confirmModalCancel">Cancelar</button>
+          <button type="button" class="btn btn--danger-ghost btn--block" id="confirmModalAccept">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CONTENEDOR DE NOTIFICACIONES (toasts) ============ -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/lib/xlsx.full.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/hydration.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/drugs.js"></script>
+  <script src="js/dosis.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/crud.js"></script>
+  <script src="js/sw-register.js"></script>
+</body>
+
+</html>

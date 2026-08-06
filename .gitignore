@@ -1,0 +1,12 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Configuración local de VS Code (opcional)
+.vscode/

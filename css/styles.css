@@ -1,0 +1,1484 @@
+/* ==========================================================================
+   PEDIASIST — DESIGN TOKENS
+   Paleta "Lake": azul profundo, cian, turquesa, verde lima
+   + semántica clínica: rojo = riesgo/error, amarillo = alarma
+   ========================================================================== */
+:root {
+  /* --- Paleta Lake --- */
+  --lake-blue: #2469A0;
+  /* primario: marca, navegación activa, hero */
+  --lake-cyan: #10BCE3;
+  /* secundario: acentos, enlaces, foco */
+  --lake-teal: #3DD6AF;
+  /* éxito / en stock / confirmaciones */
+  --lake-green: #8BE27E;
+  /* éxito suave / hover positivo */
+
+  /* --- Semántica clínica (fija, no decorativa) --- */
+  --clinical-danger: #DC2626;
+  /* error / riesgo / sin stock */
+  --clinical-danger-bg: #FEF2F2;
+  --clinical-danger-ink: #7F1D1D;
+  --clinical-warning: #F5A524;
+  /* alarma / precaución */
+  --clinical-warning-bg: #FFFAEB;
+  --clinical-warning-ink: #7A4A00;
+  --clinical-success: var(--lake-teal);
+  --clinical-success-bg: #ECFDF7;
+  --clinical-success-ink: #0F5C48;
+
+  /* --- Neutrales --- */
+  --ink-900: #16233A;
+  /* texto principal */
+  --ink-700: #3B4A63;
+  --ink-500: #6B7A93;
+  --ink-300: #A7B3C6;
+  --ink-100: #E4E9F1;
+  --surface-0: #F6F8FB;
+  /* fondo app */
+  --surface-1: #FFFFFF;
+  /* tarjetas */
+  --surface-2: #EEF3F9;
+  /* campos, filas alternas */
+  --border: #DDE5EF;
+
+  /* --- Tipografía ---
+     UI: pila del sistema (offline, cero peso de descarga)
+     Datos: pila monoespaciada — evoca la lectura de un monitor clínico,
+     usada exclusivamente para cifras de resultado (peso, ml, mEq) */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-data: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* --- Escala y forma --- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card: 0 1px 2px rgba(22, 35, 58, 0.04), 0 6px 20px rgba(22, 35, 58, 0.06);
+  --shadow-pop: 0 10px 30px rgba(36, 105, 160, 0.18);
+
+  --tabbar-h: 68px;
+  --topbar-h: 56px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==========================================================================
+   RESET
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background: var(--surface-0);
+  color: var(--ink-900);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+}
+
+button {
+  font-family: inherit;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--lake-blue);
+}
+
+/* Foco visible siempre — entorno clínico, no se puede perder el foco de teclado */
+:focus-visible {
+  outline: 3px solid var(--lake-cyan);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ==========================================================================
+   LAYOUT BASE
+   ========================================================================== */
+.app-main {
+  padding-top: var(--topbar-h);
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-b));
+  min-height: 100%;
+}
+
+.panel-scroll {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+
+/* ==========================================================================
+   TOPBAR
+   ========================================================================== */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  background: var(--lake-blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 40;
+  box-shadow: 0 2px 10px rgba(22, 35, 58, 0.15);
+}
+
+.topbar__logo {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+.topbar__logo strong {
+  font-weight: 800;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.status-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lake-green);
+}
+
+.status-chip--offline .status-chip__dot {
+  background: var(--clinical-warning);
+}
+
+/* ==========================================================================
+   TABBAR INFERIOR
+   ========================================================================== */
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--tabbar-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 40;
+  box-shadow: 0 -2px 14px rgba(22, 35, 58, 0.06);
+}
+
+.tabbar__btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ink-500);
+  cursor: pointer;
+  padding: 6px 2px;
+  position: relative;
+}
+
+.tabbar__icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.tabbar__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabbar__btn--active {
+  color: var(--lake-blue);
+}
+
+.tabbar__btn--active::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--lake-blue);
+}
+
+/* ==========================================================================
+   HERO RESULT — lectura tipo monitor clínico
+   ========================================================================== */
+.hero-result {
+  background: linear-gradient(155deg, var(--lake-blue) 0%, #1B5385 100%);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 22px 20px 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-pop);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-result::after {
+  /* rejilla sutil de monitor, puramente decorativa y muy discreta */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 22px);
+  pointer-events: none;
+}
+
+.hero-result__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  opacity: 0.75;
+}
+
+.hero-result__value {
+  font-family: var(--font-data);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 6px;
+  letter-spacing: -0.5px;
+  word-break: break-word;
+}
+
+.hero-result__sub {
+  margin-top: 6px;
+  font-size: 13px;
+  opacity: 0.82;
+}
+
+.hero-result--empty {
+  background: linear-gradient(155deg, var(--ink-300) 0%, var(--ink-500) 100%);
+}
+
+.hero-result--empty .hero-result__value {
+  font-family: var(--font-ui);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* Variantes semánticas del hero, para cuando un resultado entra en rango de alarma/riesgo */
+.hero-result--warning {
+  background: linear-gradient(155deg, var(--clinical-warning) 0%, #C97E00 100%);
+}
+
+.hero-result--danger {
+  background: linear-gradient(155deg, var(--clinical-danger) 0%, #991B1B 100%);
+}
+
+.hero-result--success {
+  background: linear-gradient(155deg, var(--lake-teal) 0%, #0E9A78 100%);
+}
+
+/* ==========================================================================
+   RESULT CARD — Solución de Carga (naranja) y Mantenimiento (azul)
+   Siempre visibles en la pestaña de Hidratación; el formulario que las
+   alimenta se abre aparte y por separado (ver btnToggleCarga/btnToggleMant).
+   ========================================================================== */
+.result-card {
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 10px;
+  color: #fff;
+  box-shadow: var(--shadow-pop);
+}
+
+.result-card--carga {
+  background: linear-gradient(155deg, #F5A524 0%, #C2620A 100%);
+}
+
+.result-card--mantenimiento {
+  background: linear-gradient(155deg, var(--lake-blue) 0%, #123A5E 100%);
+}
+
+.result-card__tag {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.9;
+  margin-bottom: 8px;
+}
+
+.result-card__value {
+  font-family: var(--font-data);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.result-card__value[data-placeholder] {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.result-card__sub {
+  margin-top: 6px;
+  font-size: 12.5px;
+  opacity: 0.88;
+}
+
+.result-card__subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.result-card__subbox {
+  background: #fff;
+  border-radius: var(--radius-md);
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.result-card__subbox-value {
+  display: block;
+  font-family: var(--font-data);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--lake-blue);
+  line-height: 1.1;
+}
+
+.result-card__subbox-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--lake-blue);
+  opacity: 0.75;
+}
+
+.field-note {
+  font-size: 11.5px;
+  color: var(--ink-500);
+  margin: 5px 0 0;
+}
+
+/* ==========================================================================
+   HERO PAIR — resultado primario (azul) + secundario (blanco/azul) en fila
+   Usado en la pestaña "Dosis" para Dosis por Toma + Dosis Total Diaria.
+   ========================================================================== */
+.hero-pair {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 14px 0;
+}
+.hero-pair .hero-result {
+  flex: 1.3;
+  margin: 0;
+}
+.hero-secondary-box {
+  flex: 1;
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 10px;
+}
+.hero-secondary-box__value {
+  font-family: var(--font-data);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--lake-blue);
+  line-height: 1.15;
+}
+.hero-secondary-box__label {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--ink-500);
+}
+.dosis-volumen-note {
+  font-size: 13px;
+  color: var(--ink-700);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: -4px 0 14px;
+}
+
+/* ==========================================================================
+   STAT GRID — resultados numéricos secundarios (Na+, K+, volúmenes)
+   ========================================================================== */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stat-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stat-card--wide {
+  grid-column: 1 / -1;
+}
+
+.stat-card--danger {
+  border-color: var(--clinical-danger);
+  background: var(--clinical-danger-bg);
+}
+
+.stat-card--warning {
+  border-color: var(--clinical-warning);
+  background: var(--clinical-warning-bg);
+}
+
+.stat-card__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-500);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.stat-card__value {
+  font-family: var(--font-data);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.stat-card--danger .stat-card__value {
+  color: var(--clinical-danger-ink);
+}
+
+.stat-card--warning .stat-card__value {
+  color: var(--clinical-warning-ink);
+}
+
+/* Campo de porcentaje editable ligado al criterio clínico */
+.percent-input-row {
+  position: relative;
+}
+
+.percent-input-row .field-input {
+  padding-right: 34px;
+}
+
+.percent-suffix {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--ink-500);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* Panel de carga de rescate (bolo) — independiente del mantenimiento */
+.rescate-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--clinical-warning);
+}
+
+.rescate-panel__badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--clinical-warning-ink);
+  background: var(--clinical-warning-bg);
+  border: 1px solid var(--clinical-warning);
+  padding: 6px 10px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+/* ==========================================================================
+   DESGLOSE EXPANDIBLE (transparencia del cálculo)
+   ========================================================================== */
+.breakdown {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.breakdown summary {
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lake-blue);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.breakdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.breakdown summary::after {
+  content: "▾";
+  color: var(--ink-500);
+  transition: transform 0.15s ease;
+}
+
+.breakdown[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.breakdown__body {
+  padding: 0 16px 16px;
+  font-size: 13.5px;
+  color: var(--ink-700);
+}
+
+.breakdown__empty {
+  color: var(--ink-500);
+  font-style: italic;
+}
+
+.nursing-instruction {
+  background: var(--surface-2);
+  border-left: 3px solid var(--lake-cyan);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--ink-700);
+  margin-bottom: 10px;
+}
+
+.nursing-instruction strong {
+  color: var(--ink-900);
+}
+
+.breakdown__step {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--border);
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.breakdown__formula-name {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--lake-cyan);
+  background: rgba(16, 188, 227, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   FORMULARIOS
+   ========================================================================== */
+.card-form {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.field-group {
+  margin-bottom: 16px;
+}
+
+.field-group:last-child {
+  margin-bottom: 0;
+}
+
+.field-group--split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  margin-bottom: 6px;
+}
+
+.field-optional {
+  font-weight: 400;
+  color: var(--ink-500);
+  font-size: 12px;
+}
+
+.field-input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 16px;
+  /* evita zoom automático en iOS */
+  color: var(--ink-900);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.field-input:focus {
+  border-color: var(--lake-cyan);
+  background: var(--surface-1);
+}
+
+.field-input--numeric {
+  font-family: var(--font-data);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   PILLS — selectores de un toque
+   ========================================================================== */
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  border: 1.5px solid var(--border);
+  background: var(--surface-1);
+  color: var(--ink-700);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.pill:hover {
+  border-color: var(--lake-cyan);
+}
+
+.pill[aria-pressed="true"] {
+  background: var(--lake-blue);
+  border-color: var(--lake-blue);
+  color: #fff;
+}
+
+/* ==========================================================================
+   BOTONES
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 13px 18px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, opacity 0.12s ease;
+  text-align: center;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--sm {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.btn--primary {
+  background: var(--lake-blue);
+  color: #fff;
+}
+
+.btn--secondary {
+  background: var(--surface-2);
+  color: var(--lake-blue);
+  border: 1.5px solid var(--border);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--lake-blue);
+  border: 1.5px dashed var(--lake-cyan);
+  margin-top: 14px;
+}
+
+.btn--danger-ghost {
+  background: transparent;
+  color: var(--clinical-danger);
+  border: 1.5px solid var(--clinical-danger);
+}
+
+/* ==========================================================================
+   BADGES DE ESTADO (stock / alarma / riesgo)
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.badge--success {
+  background: var(--clinical-success-bg);
+  color: var(--clinical-success-ink);
+}
+
+.badge--warning {
+  background: var(--clinical-warning-bg);
+  color: var(--clinical-warning-ink);
+}
+
+.badge--danger {
+  background: var(--clinical-danger-bg);
+  color: var(--clinical-danger-ink);
+}
+
+.badge--neutral {
+  background: var(--surface-2);
+  color: var(--ink-700);
+}
+
+/* ==========================================================================
+   BÚSQUEDA Y BARRA A-Z (Módulo Fármacos)
+   ========================================================================== */
+.search-bar {
+  margin-bottom: 10px;
+}
+
+.az-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
+}
+
+.az-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.az-btn {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--border);
+  background: var(--surface-1);
+  color: var(--ink-700);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.az-btn[data-letter="TODOS"] {
+  width: auto;
+  padding: 0 12px;
+}
+
+.az-btn--active {
+  background: var(--lake-cyan);
+  border-color: var(--lake-cyan);
+  color: #fff;
+}
+
+.drug-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.drug-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-1);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.drug-card:hover {
+  border-color: var(--lake-cyan);
+}
+
+.drug-card--active {
+  border-color: var(--lake-blue);
+  background: var(--surface-2);
+}
+
+.drug-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.drug-card__name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.drug-card__meta {
+  font-size: 12px;
+  color: var(--ink-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drug-card__code {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--ink-500);
+}
+
+.selected-drug-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.selected-drug-header__name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.selected-drug-header__meta {
+  font-size: 12.5px;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+
+.dose-range-badge {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.dose-range-badge--ok {
+  background: var(--clinical-success-bg);
+  color: var(--clinical-success-ink);
+}
+
+.dose-range-badge--danger {
+  background: var(--clinical-danger-bg);
+  color: var(--clinical-danger-ink);
+}
+
+/* ==========================================================================
+   HISTORIAL
+   ========================================================================== */
+.panel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink-900);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title--spaced {
+  margin-top: 26px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.history-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.history-card summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.history-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.history-card__main {
+  min-width: 0;
+}
+
+.history-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.history-card__meta {
+  font-size: 11.5px;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+
+.history-card__type {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--lake-blue);
+}
+
+.history-card__body {
+  padding: 0 14px 14px;
+}
+
+.history-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-data);
+  font-size: 12.5px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--border);
+  color: var(--ink-700);
+}
+
+.history-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ==========================================================================
+   ÁREA IMPRIMIBLE (usada sólo al exportar Historial a PDF)
+   ========================================================================== */
+.print-area {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+
+  .print-area {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 24px;
+    color: #000;
+    font-family: var(--font-ui);
+  }
+
+  .print-area h1 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .print-area .print-meta {
+    font-size: 11px;
+    color: #555;
+    margin-bottom: 16px;
+  }
+
+  .print-area .print-item {
+    border-bottom: 1px solid #ccc;
+    padding: 10px 0;
+    font-size: 12px;
+  }
+
+  .print-area .print-item strong {
+    display: block;
+    margin-bottom: 3px;
+  }
+}
+
+/* ==========================================================================
+   AJUSTES / CRUD
+   ========================================================================== */
+.import-export-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.import-export-row .btn {
+  cursor: pointer;
+}
+
+.constants-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.constant-item {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+/* ==========================================================================
+   CRUD DE MEDICAMENTOS (Fase 5)
+   ========================================================================== */
+.crud-import-hint {
+  margin: -8px 0 14px;
+}
+
+.crud-table-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crud-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-1);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.crud-card__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.crud-card__name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.crud-card__meta {
+  font-size: 12px;
+  color: var(--ink-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crud-card__badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.crud-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.crud-card__actions .btn {
+  white-space: nowrap;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 14px 0 4px;
+}
+
+.pagination__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  font-family: var(--font-data);
+}
+
+/* ==========================================================================
+   MODALES (Crear/Editar medicamento, Confirmación)
+   ========================================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(22, 35, 58, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 80;
+  padding: 0;
+  animation: modal-fade-in 0.15s ease;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  background: var(--surface-1);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal--sm {
+  max-width: 420px;
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal__title {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.modal__close {
+  border: none;
+  background: var(--surface-2);
+  color: var(--ink-700);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.modal__body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+}
+
+.modal__section-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--lake-blue);
+  margin: 4px 0 12px;
+}
+
+.modal__section-title--spaced {
+  margin-top: 22px;
+}
+
+.modal__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.field-group--split3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.pill-group--compact {
+  margin-top: -6px;
+  margin-bottom: 16px;
+  gap: 6px;
+}
+
+.pill--sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+@media (min-width: 720px) {
+  .modal-overlay {
+    align-items: center;
+  }
+
+  .modal {
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* ==========================================================================
+   TOASTS DE NOTIFICACIÓN
+   ========================================================================== */
+.toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+  width: min(92vw, 420px);
+  align-items: center;
+}
+
+.toast {
+  width: 100%;
+  background: var(--ink-900);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  text-align: center;
+}
+
+.toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast--success {
+  background: var(--clinical-success-ink);
+}
+
+.toast--danger {
+  background: var(--clinical-danger);
+}
+
+@media (min-width: 960px) {
+  .toast-container {
+    bottom: 24px;
+  }
+}
+
+/* ==========================================================================
+   ESTADOS VACÍOS
+   ========================================================================== */
+.empty-state {
+  text-align: center;
+  color: var(--ink-500);
+  font-size: 13.5px;
+  padding: 28px 16px;
+  background: var(--surface-1);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* ==========================================================================
+   RESPONSIVE — TABLET / ESCRITORIO
+   ========================================================================== */
+@media (min-width: 720px) {
+  .panel-scroll {
+    padding: 24px 24px 40px;
+  }
+
+  .hero-result__value {
+    font-size: 46px;
+  }
+
+  .import-export-row {
+    grid-template-columns: 1fr 1fr;
+    max-width: 480px;
+  }
+
+  .constants-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  :root {
+    --tabbar-h: 0px;
+    --topbar-h: 60px;
+  }
+
+  .tabbar {
+    position: fixed;
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    height: var(--topbar-h);
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+    padding-top: 12px;
+    z-index: 41;
+  }
+
+  .topbar {
+    display: none;
+  }
+
+  .app-main {
+    padding-top: calc(var(--topbar-h) + 12px);
+    padding-bottom: 40px;
+  }
+
+  .tabbar__btn {
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 10px 20px;
+    gap: 8px;
+  }
+
+  .tabbar__icon {
+    font-size: 17px;
+  }
+
+  .tabbar__btn--active::before {
+    top: auto;
+    bottom: -1px;
+    width: 60%;
+    left: 20%;
+  }
+}
