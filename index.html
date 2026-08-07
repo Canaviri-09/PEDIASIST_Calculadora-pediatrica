@@ -72,6 +72,11 @@
               <button type="button" class="pill" data-value="20" aria-pressed="true">20 mL/kg</button>
               <button type="button" class="pill" data-value="30">30 mL/kg</button>
             </div>
+            <label class="field-label" for="cargaVolManual">
+              O ingresa cualquier otro mL/kg <span class="field-optional">opcional, tiene prioridad sobre los botones</span>
+            </label>
+            <input class="field-input field-input--numeric" type="number" step="any" min="0" inputmode="decimal"
+              id="cargaVolManual" placeholder="Ej. 5">
             <p class="field-note">El mL/kg y la solución son criterio médico explícito — no se deducen de otro cálculo.</p>
           </div>
           <div class="field-group">
@@ -79,9 +84,23 @@
             <select class="field-input" id="cargaSolucionSelect">
               <option value="sf09">Fisiológica 0.9%</option>
               <option value="rl">Ringer Lactato</option>
+              <option value="glucosalina">Solución Glucosalina</option>
+              <option value="dx5">Dextrosa al 5%</option>
+              <option value="otro">Otra (especificar)</option>
             </select>
           </div>
+          <div class="field-group" id="cargaSolucionOtroWrap" hidden>
+            <label class="field-label" for="cargaSolucionOtroTexto">Nombre de la solución</label>
+            <input class="field-input" type="text" id="cargaSolucionOtroTexto" placeholder="Ej. Manitol al 20%">
+          </div>
         </div>
+
+        <details class="breakdown" id="breakdownCarga">
+          <summary>Ver desglose de la carga</summary>
+          <div class="breakdown__body">
+            <p class="breakdown__empty">Calcula la carga para ver la fórmula aplicada.</p>
+          </div>
+        </details>
 
         <hr class="section-divider">
 
@@ -218,8 +237,8 @@
             </div>
             <div>
               <label class="field-label" for="kclConcMant">KCl mEq/mL</label>
-              <input class="field-input field-input--numeric" type="number" step="0.1" min="0.1" id="kclConcMant" value="2.68">
-              <p class="field-note">KCl 20% ≈ 2.68 mEq/mL · KCl 14.9% ≈ 2.0 mEq/mL</p>
+              <input class="field-input field-input--numeric" type="number" step="0.1" min="0.1" id="kclConcMant" value="2.7">
+              <p class="field-note">KCl 20% ≈ 2.7 mEq/mL · KCl 14.9% ≈ 2.0 mEq/mL</p>
             </div>
           </div>
         </div>
@@ -278,6 +297,8 @@
             </div>
             <span class="badge" id="selectedDrugStockBadge">—</span>
           </div>
+
+          <p class="clinical-note-banner" id="farmacoNotaClinica" hidden></p>
 
           <div class="field-group">
             <label class="field-label" for="pesoKgFarmaco">Peso del paciente (kg)</label>
@@ -340,6 +361,8 @@
             <span class="badge" id="dosisDrugStockBadge">—</span>
           </div>
 
+          <p class="clinical-note-banner" id="dosisNotaClinica" hidden></p>
+
           <div class="field-group field-group--split">
             <div>
               <label class="field-label" for="pesoKgDosis">Peso del paciente (kg)</label>
@@ -375,6 +398,19 @@
         </div>
 
         <!-- Resultados -->
+        <!-- El volumen en mL va primero y más destacado: es lo que el interno realmente aspira/administra -->
+        <div class="hero-pair hero-pair--volumen" id="dosisResultsVolumen" hidden>
+          <div class="hero-result" id="heroDosisVolumenToma">
+            <p class="hero-result__eyebrow">Volumen por toma</p>
+            <p class="hero-result__value" id="dosisVolumenTomaValue">—</p>
+            <p class="hero-result__sub" id="dosisVolumenFrecuenciaSub">—</p>
+          </div>
+          <div class="hero-secondary-box">
+            <span class="hero-secondary-box__value" id="dosisVolumenTotalValue">—</span>
+            <span class="hero-secondary-box__label">Volumen total diario</span>
+          </div>
+        </div>
+
         <div class="hero-pair" id="dosisResults" hidden>
           <div class="hero-result" id="heroDosisPorToma">
             <p class="hero-result__eyebrow">Dosis por toma</p>
@@ -437,8 +473,9 @@
             Descargar Excel actualizado
           </button>
         </div>
-        <p class="field-optional crud-import-hint">Se procesa únicamente la hoja <strong>“CON&nbsp;&nbsp;SIN STOCK
-            SUS”</strong>. Las hojas “VENTA” y “ANESTÉSICOS” se ignoran automáticamente.</p>
+        <p class="field-optional crud-import-hint">Acepta el Excel de inventario del hospital o los Excel de dosis
+          de referencia (detecta las columnas por su encabezado). Las hojas “VENTA” y “ANESTÉSICOS” se ignoran
+          automáticamente; el Saldo/Stock es opcional.</p>
 
         <button type="button" class="btn btn--danger-ghost btn--block" id="btnClearDrugs">Vaciar fármacos</button>
 
@@ -618,6 +655,13 @@
             <label class="field-label" for="fTiempoPase">Tiempo de pase (min)</label>
             <input class="field-input field-input--numeric" type="number" step="any" id="fTiempoPase" placeholder="0">
           </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fNotaClinica">
+            Nota clínica / restricción <span class="field-optional">opcional — se muestra como advertencia al calcular</span>
+          </label>
+          <textarea class="field-input" id="fNotaClinica" rows="2" placeholder="Ej. Contraindicado en menores de 3 meses…"></textarea>
         </div>
 
         <div class="modal__actions">

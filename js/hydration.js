@@ -42,6 +42,28 @@
   let cargaAbierta = false;
   let mantAbierta = false;
 
+  const SOLUCION_LABELS = {
+    sf09: 'Fisiológica 0.9%',
+    rl: 'Ringer Lactato',
+    glucosalina: 'Solución Glucosalina',
+    dx5: 'Dextrosa al 5%',
+  };
+
+  function buildBreakdownCarga(rows) {
+    const el2 = el('breakdownCarga');
+    if (!el2) return;
+    const body = el2.querySelector('.breakdown__body');
+    body.innerHTML = rows.map((r) => `
+      <div class="breakdown__step">
+        <div>
+          <span>${r.label}</span>
+          <span class="breakdown__formula-name">${r.formula}</span>
+        </div>
+        <strong>${r.value}</strong>
+      </div>
+    `).join('');
+  }
+
   /* ------------------------------------------------------------------ */
   /* 1. SOLUCIÓN DE CARGA (BOLO) — independiente del mantenimiento       */
   /* ------------------------------------------------------------------ */
@@ -49,6 +71,10 @@
     const cargaValue = el('cargaValue');
     const cargaSub = el('cargaSub');
     const peso = pesoValido();
+
+    const solucionSel = el('cargaSolucionSelect');
+    const otroWrap = el('cargaSolucionOtroWrap');
+    if (solucionSel && otroWrap) otroWrap.hidden = solucionSel.value !== 'otro';
 
     if (!cargaAbierta) {
       cargaValue.textContent = 'Sin calcular';
@@ -63,18 +89,26 @@
       return;
     }
 
-    const mlKg = parseFloat(activePillVal('cargaVolGroup') || '20');
-    const solucionSel = el('cargaSolucionSelect');
+    const mlKgManual = parseFloat(el('cargaVolManual').value);
+    const mlKg = isFinite(mlKgManual) && mlKgManual > 0 ? mlKgManual : parseFloat(activePillVal('cargaVolGroup') || '20');
     const solucion = solucionSel ? solucionSel.value : 'sf09';
-    const solucionLabel = solucion === 'sf09' ? 'Fisiológica 0.9%' : 'Ringer Lactato';
+    const solucionLabel = solucion === 'otro'
+      ? ((el('cargaSolucionOtroTexto').value || '').trim() || 'solución sin especificar')
+      : SOLUCION_LABELS[solucion];
     const volumen = peso * mlKg;
 
     cargaValue.removeAttribute('data-placeholder');
     cargaValue.textContent = `${fmt(volumen, 0)} mL de ${solucionLabel}`;
-    cargaSub.textContent = `${mlKg} mL/kg · Pasar en infusión rápida (30–60 min) · No se descuenta del mantenimiento`;
+    cargaSub.textContent = `${fmt(mlKg, 1)} mL/kg · Pasar en infusión rápida (30–60 min) · No se descuenta del mantenimiento`;
+
+    buildBreakdownCarga([
+      { label: 'Volumen del bolo', formula: `${fmt(peso)} kg × ${fmt(mlKg, 1)} mL/kg`, value: `${fmt(volumen, 1)} mL` },
+      { label: 'Solución indicada', formula: 'Criterio médico explícito', value: solucionLabel },
+      { label: 'Administración', formula: 'Infusión rápida', value: '30–60 min' },
+    ]);
 
     window.__pediaLastCarga = {
-      inputs: { pesoKg: peso, mlKg, solucion },
+      inputs: { pesoKg: peso, mlKg, solucion, solucionOtro: solucion === 'otro' ? solucionLabel : null },
       result: { volumen, solucionLabel },
     };
   }

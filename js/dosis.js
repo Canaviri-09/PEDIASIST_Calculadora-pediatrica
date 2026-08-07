@@ -106,6 +106,14 @@
     badge.textContent = stockOk ? 'EN STOCK' : 'SIN STOCK';
     badge.className = `badge ${stockOk ? 'badge--success' : 'badge--danger'}`;
 
+    const notaEl = el('dosisNotaClinica');
+    if (drug.nota_clinica) {
+      notaEl.hidden = false;
+      notaEl.textContent = `⚠ ${drug.nota_clinica}`;
+    } else {
+      notaEl.hidden = true;
+    }
+
     el('dosisMgKgDia').value = drug.dosis_default_mg_kg_dia || '';
     el('dosisMgKgHint').textContent =
       `mg/kg/día · rango ${drug.dosis_min_mg_kg_dia}-${drug.dosis_max_mg_kg_dia}`;
@@ -156,6 +164,7 @@
 
     if (!dosisSelectedDrug) {
       resultsBox.hidden = true;
+      el('dosisResultsVolumen').hidden = true;
       volumenNote.hidden = true;
       return;
     }
@@ -166,6 +175,7 @@
 
     if (!isFinite(peso) || peso <= 0 || !isFinite(dosisMgKgDia) || dosisMgKgDia <= 0 || !frecuencia) {
       resultsBox.hidden = true;
+      el('dosisResultsVolumen').hidden = true;
       volumenNote.hidden = true;
       return;
     }
@@ -176,6 +186,13 @@
     const numTomas = 24 / frecuencia;
     const dosisPorTomaMg = dosisDiariaMg / numTomas;
     const volumenMl = dosisPorTomaMg / concentracionMgMl;
+    const volumenDiarioMl = dosisDiariaMg / concentracionMgMl;
+
+    // El volumen en mL es lo que el interno realmente aspira/administra: va primero y destacado.
+    el('dosisResultsVolumen').hidden = false;
+    el('dosisVolumenTomaValue').textContent = `${fmt(volumenMl, 2)} mL`;
+    el('dosisVolumenFrecuenciaSub').textContent = `Cada ${fmt(frecuencia, 0)} horas · ${fmt(numTomas, 1)} tomas/día`;
+    el('dosisVolumenTotalValue').textContent = `${fmt(volumenDiarioMl, 2)} mL`;
 
     resultsBox.hidden = false;
     el('dosisPorTomaValue').textContent = `${fmt(dosisPorTomaMg, 1)} mg`;
@@ -184,7 +201,7 @@
 
     volumenNote.hidden = false;
     volumenNote.textContent =
-      `≈ ${fmt(volumenMl, 2)} mL de ${drug.nombre} por toma (concentración ${fmt(concentracionMgMl, 2)} mg/mL)`;
+      `${drug.nombre} · concentración ${fmt(concentracionMgMl, 2)} mg/mL`;
 
     buildBreakdown([
       { label: 'Dosis Diaria Total', formula: `${fmt(peso)} kg × ${fmt(dosisMgKgDia, 2)} mg/kg/día`, value: `${fmt(dosisDiariaMg, 2)} mg/día` },
@@ -192,12 +209,13 @@
       { label: 'Dosis por Toma', formula: `${fmt(dosisDiariaMg, 2)} mg ÷ ${fmt(numTomas, 2)} tomas`, value: `${fmt(dosisPorTomaMg, 2)} mg` },
       { label: 'Concentración del fármaco', formula: `${drug.concentracion_mg} mg ÷ ${drug.volumen_presentacion_ml} mL`, value: `${fmt(concentracionMgMl, 2)} mg/mL` },
       { label: 'Volumen a administrar por toma', formula: `${fmt(dosisPorTomaMg, 2)} mg ÷ ${fmt(concentracionMgMl, 2)} mg/mL`, value: `${fmt(volumenMl, 2)} mL` },
+      { label: 'Volumen total diario', formula: `${fmt(dosisDiariaMg, 2)} mg ÷ ${fmt(concentracionMgMl, 2)} mg/mL`, value: `${fmt(volumenDiarioMl, 2)} mL` },
     ]);
 
     // Snapshot para el historial (ver history.js)
     window.__pediaLastDosis = {
       inputs: { codigo: drug.codigo, pesoKg: peso, dosisMgKgDia, frecuencia },
-      result: { dosisDiariaMg, numTomas, dosisPorTomaMg, concentracionMgMl, volumenMl },
+      result: { dosisDiariaMg, numTomas, dosisPorTomaMg, concentracionMgMl, volumenMl, volumenDiarioMl },
     };
   }
 

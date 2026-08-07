@@ -120,6 +120,7 @@
             <div class="crud-card__badges">
               <span class="badge ${stockOk ? 'badge--success' : 'badge--danger'}">${stockOk ? 'EN STOCK' : 'SIN STOCK'}</span>
               ${d.incompleto ? '<span class="badge badge--warning">Completar dosificación</span>' : ''}
+              ${d.nota_clinica ? '<span class="badge badge--warning">⚠ Nota clínica</span>' : ''}
             </div>
           </div>
           <div class="crud-card__actions">
@@ -166,6 +167,7 @@
     setPillGroup('fModoGroup', 'dia');
     el('fVolumenDilucion').value = 0;
     el('fTiempoPase').value = 0;
+    el('fNotaClinica').value = '';
   }
 
   function openAddModal() {
@@ -196,6 +198,7 @@
     el('fFrecuenciaDefault').value = d.frecuencia_default_horas ?? '';
     el('fVolumenDilucion').value = d.volumen_dilucion_recomendado_ml ?? 0;
     el('fTiempoPase').value = d.tiempo_pase_min ?? 0;
+    el('fNotaClinica').value = d.nota_clinica || '';
     openModal('drugFormModal');
   }
 
@@ -235,6 +238,8 @@
       frecuencia_default_horas: parseFloat(el('fFrecuenciaDefault').value) || 6,
       volumen_dilucion_recomendado_ml: parseFloat(el('fVolumenDilucion').value) || 0,
       tiempo_pase_min: parseFloat(el('fTiempoPase').value) || 0,
+      nota_clinica: el('fNotaClinica').value.trim(),
+      fuente_dosis: (window.PediaDrugs.getAll().find((x) => x.codigo === codigo) || {}).fuente_dosis || '',
       incompleto: false,
     };
 
@@ -304,22 +309,69 @@
   if (btnClearDrugs) btnClearDrugs.addEventListener('click', confirmClearAllDrugs);
 
   /* ------------------------------------------------------------------ */
-  /* 4. IMPORTACIÓN DE EXCEL (SheetJS) — hoja "CON  SIN STOCK SUS"       */
+  /* 4. IMPORTACIÓN DE EXCEL (SheetJS)                                    */
+  /*    Detecta las columnas por su ENCABEZADO (no por posición fija), así */
+  /*    lee tanto el Excel de inventario del hospital (5 columnas: Código, */
+  /*    MEDICAMENTO, Forma Farm./Present., Concentración, Saldo) como los  */
+  /*    Excel de dosis pediátrica de referencia (con columnas extra: Dosis */
+  /*    mín/máx/sugerida, Frecuencia, Observación, Fuente). El Saldo/Stock  */
+  /*    es siempre OPCIONAL — cambia a diario y no debe bloquear el import. */
   /* ------------------------------------------------------------------ */
   function normalizeSheetName(name) {
     return String(name).trim().toUpperCase().replace(/\s+/g, ' ');
   }
+  function normalizeHeader(text) {
+    return String(text || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quita tildes
+      .trim();
+  }
 
-  /** Ubica la hoja objetivo e ignora explícitamente "VENTA" y "ANESTÉSICOS…". */
-  function findTargetSheet(workbook) {
-    const names = workbook.SheetNames || [];
-    const candidatas = names.filter((n) => {
+  /** Columnas reconocidas por texto de encabezado (parcial, sin tildes, minúsculas). */
+  const HEADER_PATTERNS = {
+    codigo: ['codigo'],
+    nombre: ['medicamento', 'nombre'],
+    presentacion: ['forma', 'presentac'],
+    concentracion: ['concentrac'],
+    saldo: ['saldo', 'stock'],
+    dosis_min: ['dosis min'],
+    dosis_max: ['dosis max'],
+    dosis_default: ['dosis sugerida', 'dosis default', 'dosis suger'],
+    frecuencia: ['frecuencia'],
+    nota: ['observac', 'restricc', 'nota'],
+    fuente: ['fuente'],
+  };
+
+  /** Ignora explícitamente hojas de VENTA / ANESTÉSICOS en cualquier archivo del hospital. */
+  function candidateSheetNames(workbook) {
+    return (workbook.SheetNames || []).filter((n) => {
       const norm = normalizeSheetName(n);
-      return !norm.includes('VENTA') && !norm.includes('ANESTES');
+      return !norm.includes('VENTA') && !norm.includes('ANESTES') && normalizeHeader(n) !== 'leeme' && normalizeHeader(n) !== 'léeme';
     });
-    let target = candidatas.find((n) => normalizeSheetName(n).includes('CON SIN STOCK SUS'));
-    if (!target && candidatas.length === 1) target = candidatas[0];
-    return target || null;
+  }
+
+  /**
+   * Busca, entre las primeras filas de una hoja, la fila de encabezados y arma
+   * un mapa {campo: índiceDeColumna}. Acepta encabezados en cualquier orden y
+   * con o sin fila de título arriba (formato hospital vs. formato lote-dosis).
+   */
+  function locateHeaderMap(sheet) {
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+    for (let r = 0; r < Math.min(rows.length, 5); r++) {
+      const row = rows[r];
+      const norm = row.map(normalizeHeader);
+      const codigoCol = norm.findIndex((h) => HEADER_PATTERNS.codigo.some((p) => h.includes(p)));
+      const nombreCol = norm.findIndex((h) => HEADER_PATTERNS.nombre.some((p) => h.includes(p)));
+      if (codigoCol === -1 || nombreCol === -1) continue; // esta fila no es el encabezado
+
+      const map = { codigo: codigoCol, nombre: nombreCol };
+      for (const [campo, patterns] of Object.entries(HEADER_PATTERNS)) {
+        if (campo === 'codigo' || campo === 'nombre') continue;
+        const idx = norm.findIndex((h) => patterns.some((p) => h.includes(p)));
+        if (idx !== -1) map[campo] = idx;
+      }
+      return { headerRowIndex: r, map, rows };
+    }
+    return null;
   }
 
   /** Best-effort: "500 mg/5 ml" → {mg:500, ml:5}; "1 g" → {mg:1000, ml:1}; "20%" → {mg:200, ml:1}. */
@@ -350,6 +402,13 @@
     return null;
   }
 
+  /** Convierte celda a número si tiene contenido válido; devuelve null si está vacía/no numérica. */
+  function toNumberOrNull(cell) {
+    if (cell === undefined || cell === null || String(cell).trim() === '') return null;
+    const n = parseFloat(String(cell).replace(',', '.'));
+    return isFinite(n) ? n : null;
+  }
+
   async function handleImportFile(file) {
     if (!window.XLSX) {
       showToast('La librería de Excel no está disponible offline.', 'danger');
@@ -358,34 +417,59 @@
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
-      const sheetName = findTargetSheet(workbook);
-      if (!sheetName) {
-        showToast('No se encontró la hoja "CON  SIN STOCK SUS" en el archivo.', 'danger');
+      const candidatas = candidateSheetNames(workbook);
+
+      let located = null;
+      let sheetNameUsada = null;
+      for (const name of candidatas) {
+        const found = locateHeaderMap(workbook.Sheets[name]);
+        if (found) { located = found; sheetNameUsada = name; break; }
+      }
+      if (!located) {
+        showToast('No se encontraron columnas de Código/Medicamento reconocibles en el archivo.', 'danger');
         return;
       }
 
-      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '' });
-      const dataRows = rows.slice(2); // fila 1 = título, fila 2 = encabezados
+      const { headerRowIndex, map, rows } = located;
+      const dataRows = rows.slice(headerRowIndex + 1);
 
       const current = window.PediaDrugs.getAll().slice();
       const byCode = new Map(current.map((d) => [d.codigo, d]));
-      let nuevos = 0, actualizados = 0, incompletos = 0;
+      let nuevos = 0, actualizados = 0, incompletos = 0, dosisCompletadas = 0;
 
       dataRows.forEach((row) => {
-        const codigo = String(row[0] || '').trim();
-        const nombre = String(row[1] || '').trim();
+        const codigo = String(row[map.codigo] || '').trim();
+        const nombre = String(row[map.nombre] || '').trim();
         if (!codigo || !nombre) return; // fila vacía o de separación
 
-        const presentacion = String(row[2] || '').trim();
-        const concentracionTexto = String(row[3] || '').trim();
-        const saldo = String(row[4] || '').trim() || 'SIN STOCK';
+        const presentacion = map.presentacion !== undefined ? String(row[map.presentacion] || '').trim() : '';
+        const concentracionTexto = map.concentracion !== undefined ? String(row[map.concentracion] || '').trim() : '';
+        // El Saldo/Stock es opcional: cambia a diario y nunca bloquea la importación.
+        const saldo = map.saldo !== undefined ? String(row[map.saldo] || '').trim() : '';
+
+        const dosisMin = map.dosis_min !== undefined ? toNumberOrNull(row[map.dosis_min]) : null;
+        const dosisMax = map.dosis_max !== undefined ? toNumberOrNull(row[map.dosis_max]) : null;
+        const dosisDefault = map.dosis_default !== undefined ? toNumberOrNull(row[map.dosis_default]) : null;
+        const frecuencia = map.frecuencia !== undefined ? toNumberOrNull(row[map.frecuencia]) : null;
+        const nota = map.nota !== undefined ? String(row[map.nota] || '').trim() : '';
+        const fuente = map.fuente !== undefined ? String(row[map.fuente] || '').trim() : '';
+        const traeDosis = dosisMin !== null || dosisMax !== null || dosisDefault !== null;
 
         const existing = byCode.get(codigo);
         if (existing) {
           existing.nombre = nombre;
-          existing.presentacion = presentacion;
-          existing.concentracion_raw = concentracionTexto;
-          existing.saldo = saldo;
+          if (presentacion) existing.presentacion = presentacion;
+          if (concentracionTexto) existing.concentracion_raw = concentracionTexto;
+          if (map.saldo !== undefined) existing.saldo = saldo;
+          if (nota) existing.nota_clinica = nota;
+          if (fuente) existing.fuente_dosis = fuente;
+          // Solo se actualiza la dosis si el archivo trae un valor real — así un
+          // import de solo-inventario nunca borra una dosis ya cargada/validada.
+          if (dosisMin !== null) existing.dosis_min_mg_kg_dia = dosisMin;
+          if (dosisMax !== null) existing.dosis_max_mg_kg_dia = dosisMax;
+          if (dosisDefault !== null) existing.dosis_default_mg_kg_dia = dosisDefault;
+          if (frecuencia !== null) existing.frecuencia_default_horas = frecuencia;
+          if (traeDosis) { existing.incompleto = false; dosisCompletadas++; }
           actualizados++;
         } else {
           const parsed = parseConcentracionTexto(concentracionTexto);
@@ -395,24 +479,31 @@
             saldo,
             concentracion_mg: parsed ? parsed.concentracion_mg : 1,
             volumen_presentacion_ml: parsed ? parsed.volumen_presentacion_ml : 1,
-            dosis_min_mg_kg_dia: 0, dosis_max_mg_kg_dia: 0, dosis_default_mg_kg_dia: 0,
-            modo: 'dia', frecuencia_default_horas: 8,
+            dosis_min_mg_kg_dia: dosisMin || 0,
+            dosis_max_mg_kg_dia: dosisMax || 0,
+            dosis_default_mg_kg_dia: dosisDefault || 0,
+            modo: 'dia',
+            frecuencia_default_horas: frecuencia || 8,
             volumen_dilucion_recomendado_ml: 0, tiempo_pase_min: 0,
-            incompleto: true,
+            nota_clinica: nota || '',
+            fuente_dosis: fuente || '',
+            incompleto: !traeDosis,
           });
           nuevos++;
-          incompletos++;
+          if (traeDosis) dosisCompletadas++; else incompletos++;
         }
       });
 
       await window.PediaDrugs.setAllAndPersist(Array.from(byCode.values()));
       crudPage = 1;
 
-      const incompletosTxt = incompletos > 0 ? ` · ${incompletos} requieren completar la dosificación clínica` : '';
-      showToast(`Importación completa: ${nuevos} nuevo(s), ${actualizados} actualizado(s)${incompletosTxt}.`, 'success');
+      const partes = [`${nuevos} nuevo(s)`, `${actualizados} actualizado(s)`];
+      if (dosisCompletadas > 0) partes.push(`${dosisCompletadas} con dosis cargada`);
+      if (incompletos > 0) partes.push(`${incompletos} requieren completar dosificación`);
+      showToast(`Importación completa (hoja "${sheetNameUsada}"): ${partes.join(' · ')}.`, 'success');
     } catch (err) {
       console.error('PediaSist: error al importar Excel.', err);
-      showToast('No se pudo leer el archivo. Verifica que sea el Excel oficial del hospital (.xlsx).', 'danger');
+      showToast('No se pudo leer el archivo. Verifica que sea un Excel válido (.xlsx).', 'danger');
     }
   }
 

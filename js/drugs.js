@@ -304,6 +304,14 @@
     stockBadgeEl.textContent = stockOk ? 'EN STOCK' : 'SIN STOCK';
     stockBadgeEl.className = `badge ${stockOk ? 'badge--success' : 'badge--danger'}`;
 
+    const notaEl = el('farmacoNotaClinica');
+    if (selectedDrug.nota_clinica) {
+      notaEl.hidden = false;
+      notaEl.textContent = `⚠ ${selectedDrug.nota_clinica}`;
+    } else {
+      notaEl.hidden = true;
+    }
+
     el('dosisMgKg').value = selectedDrug.dosis_default_mg_kg_dia;
     el('dosisRangoHint').textContent =
       `${selectedDrug.modo === 'toma' ? 'mg/kg/dosis' : 'mg/kg/día'} · rango ${selectedDrug.dosis_min_mg_kg_dia}-${selectedDrug.dosis_max_mg_kg_dia}`;
