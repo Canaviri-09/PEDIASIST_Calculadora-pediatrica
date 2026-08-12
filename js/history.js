@@ -246,6 +246,7 @@
       <div class="history-card__row"><span>Dosis por toma</span><strong>${res.dosisPorTomaMg.toFixed(1)} mg</strong></div>
       <div class="history-card__row"><span>Frecuencia</span><span>Cada ${inputs.frecuencia} horas (${res.numTomas.toFixed(1)} tomas/día)</span></div>
       <div class="history-card__row"><span>Volumen por toma</span><strong>${res.volumenMl.toFixed(2)} mL</strong></div>
+      ${res.volumenDiarioMl !== undefined ? `<div class="history-card__row"><span>Volumen total diario</span><span>${res.volumenDiarioMl.toFixed(2)} mL</span></div>` : ''}
     `;
   }
 
@@ -397,8 +398,17 @@
       abrirFormulario('btnToggleCarga', 'formCarga');
 
       el('pesoKg').value = h.inputs.pesoKg;
-      setPillGroup('cargaVolGroup', h.inputs.mlKg);
+      const matchedPill = [...el('cargaVolGroup').querySelectorAll('.pill')]
+        .some((p) => parseFloat(p.dataset.value) === h.inputs.mlKg);
+      if (matchedPill) {
+        setPillGroup('cargaVolGroup', h.inputs.mlKg);
+        el('cargaVolManual').value = '';
+      } else {
+        el('cargaVolManual').value = h.inputs.mlKg;
+      }
       el('cargaSolucionSelect').value = h.inputs.solucion;
+      el('cargaSolucionOtroWrap').hidden = h.inputs.solucion !== 'otro';
+      el('cargaSolucionOtroTexto').value = h.inputs.solucionOtro || '';
 
       el('pesoKg').dispatchEvent(new Event('input', { bubbles: true }));
       if (window.PediaApp) window.PediaApp.showToast('Datos de carga restaurados.', 'success');
