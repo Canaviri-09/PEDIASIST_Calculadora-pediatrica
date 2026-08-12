@@ -53,15 +53,15 @@
 
   function addRecord(record) {
     let history = getHistory();
-    
+
     // Cola FIFO: agregar al inicio
     history.unshift(record);
-    
+
     // Si excede el máximo, eliminar el más antiguo (el último)
     if (history.length > MAX_ITEMS) {
       history = history.slice(0, MAX_ITEMS);
     }
-    
+
     saveHistory(history);
     renderHistory();
   }
@@ -467,11 +467,11 @@
 
   function confirmarVaciarHistorial() {
     if (!window.PediaApp) return;
-    
+
     el('confirmModalTitle').textContent = 'Vaciar historial';
     el('confirmModalText').textContent =
       '¿Eliminar todos los registros del historial de este turno? Esta acción no se puede deshacer.';
-    
+
     window.PediaApp.openModal('confirmModal');
 
     const acceptBtn = el('confirmModalAccept');
